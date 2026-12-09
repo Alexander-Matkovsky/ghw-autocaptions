@@ -1,11 +1,19 @@
-"""Checkpoint 2: Whisper words -> an .srt caption file.
+"""Checkpoint 3: captions burned into a vertical 9:16 short.
 
 Usage: python autocaptions.py sample.mp4
 """
+import subprocess
 import sys
 from pathlib import Path
 
 import whisper
+
+CAPTION_STYLE = (
+    "FontName=Arial Black,FontSize=16,PrimaryColour=&H00FFFFFF,"
+    "OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,"
+    "Alignment=2,MarginV=60"
+)
+
 
 def transcribe(video: Path, model_name: str) -> list[dict]:
     """Return every spoken word with its start and end time in seconds."""
@@ -40,12 +48,26 @@ def write_srt(captions: list[dict], path: Path) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def burn_short(video: Path, srt: Path, out: Path) -> None:
+    """Crop the centre to 9:16, scale to 1080x1920 and burn the captions in."""
+    vf = (f"crop=ih*9/16:ih,scale=1080:1920,"
+          f"subtitles={srt.name}:force_style='{CAPTION_STYLE}'")
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", video.name, "-vf", vf,
+         "-c:a", "copy", out.name],
+        check=True, cwd=video.parent,
+    )
+
+
 def main() -> None:
     video = Path(sys.argv[1] if len(sys.argv) > 1 else "sample.mp4").resolve()
     srt = video.with_suffix(".srt")
+    short = video.with_name(f"{video.stem}_short.mp4")
     captions = group_words(transcribe(video, "tiny.en"), 3)
     write_srt(captions, srt)
     print(f"Wrote {len(captions)} captions to {srt.name}")
+    burn_short(video, srt, short)
+    print(f"Done: {short.name}")
 
 
 if __name__ == "__main__":
