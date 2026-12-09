@@ -1,9 +1,11 @@
-"""Checkpoint 3: captions burned into a vertical 9:16 short.
+"""Auto-captions: video in, vertical short with word-by-word captions out.
 
-Usage: python autocaptions.py sample.mp4
+Usage:
+    python autocaptions.py sample.mp4                 # writes sample.srt and sample_short.mp4
+    python autocaptions.py sample.mp4 --model small.en --words 3
 """
+import argparse
 import subprocess
-import sys
 from pathlib import Path
 
 import whisper
@@ -60,10 +62,19 @@ def burn_short(video: Path, srt: Path, out: Path) -> None:
 
 
 def main() -> None:
-    video = Path(sys.argv[1] if len(sys.argv) > 1 else "sample.mp4").resolve()
+    parser = argparse.ArgumentParser(description="Make a captioned vertical short.")
+    parser.add_argument("video", type=Path)
+    parser.add_argument("--model", default="tiny.en", help="tiny.en, base.en, small.en ...")
+    parser.add_argument("--words", type=int, default=3, help="words per caption")
+    args = parser.parse_args()
+
+    video = args.video.resolve()
+    if not video.exists():
+        raise SystemExit(f"No such file: {video}")
     srt = video.with_suffix(".srt")
     short = video.with_name(f"{video.stem}_short.mp4")
-    captions = group_words(transcribe(video, "tiny.en"), 3)
+
+    captions = group_words(transcribe(video, args.model), args.words)
     write_srt(captions, srt)
     print(f"Wrote {len(captions)} captions to {srt.name}")
     burn_short(video, srt, short)
