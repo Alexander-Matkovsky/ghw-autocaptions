@@ -29,6 +29,20 @@ python autocaptions.py my_clip.mp4 --model small.en --words 2
 | `tiny.en` | fastest | good enough to start |
 | `small.en` | about 4x slower | much better on names and fast speech |
 
+## Fell behind? Jump to a checkpoint
+
+| Branch | What you have |
+|---|---|
+| `start` | Setup guide and the sample clip |
+| `checkpoint-1` | Video to text with timestamps (`step1_transcribe.py`) |
+| `checkpoint-2` | Word timings written to an `.srt` caption file |
+| `checkpoint-3` | Crop to 9:16 and captions burned into the short |
+| `checkpoint-4` | The finished command-line tool (same as `main`) |
+
+```bash
+git checkout checkpoint-2
+```
+
 ## How it works
 
 1. **Transcribe**: Whisper returns every word with a start and end time.
